@@ -1,0 +1,116 @@
+apiVersion: site24x7.com/v1
+kind: Site24x7K8s
+metadata:
+  namespace: site24x7
+  name: site24x7k8s-resource
+spec:
+  applyDefaultTolerations: true
+  tolerations: []
+  openShift: false
+  gkeAutoPilot: false
+  applyPriorityClass: true
+  priorityClassValue: 12000000
+  proxy:
+    http_proxy: ""
+    https_proxy: ""
+  installationType:
+    agentType: fso
+    customOptions:
+      server: true
+      apmInsight: true
+      applications: false
+      applogs: false
+      plugins: false
+      automation: false
+      process: false
+      resourceChecks: false
+  infrastructure:
+    clusterName: my-cluster
+    managementAction: true
+    site24x7Agent:
+      create: true
+      annotations: {}
+      nodeSelector: {}
+      leaseAPI:
+        enabled: true
+        leaseDurationSeconds: 30
+      updateStrategy:
+        type: RollingUpdate
+        rollingUpdate:
+          maxUnavailable: "55%"
+      site24x7AgentContainer:
+        image:
+          repository: site24x7
+          name: docker-agent
+          tag: release22300
+          pullPolicy: IfNotPresent
+        resources:
+          limits:
+            memory: 1Gi
+        installerName: kubernetes
+        extraEnv: []
+        securityContext: {}
+        applyNonRootSecurityContext: false
+      autoProfilerContainer:
+        image:
+          repository: site24x7
+          name: apminsight-autoprofiler
+          tag: 1.4.3
+          pullPolicy: IfNotPresent
+        extraEnv: []
+    site24x7KubeStateMetrics:
+      create: true
+      annotations: {}
+      updateStrategy: {}
+      nodeSelector: {}
+      securityContext: {}
+      replicas: 1
+      image:
+        repository: registry.k8s.io
+        name: kube-state-metrics/kube-state-metrics
+        tag: v2.9.2
+        pullPolicy: IfNotPresent
+        imagePullSecrets: []
+      resources:
+        requests:
+          cpu: 10m
+          memory: 100Mi
+        limits:
+          cpu: 200m
+          memory: 256Mi
+    site24x7ClusterAgent:
+      create: true
+      replicas: 1
+      annotations: {}
+      updateStrategy: {}
+      nodeSelector: {}
+      securityContext: {}
+      image:
+        repository: site24x7
+        name: docker-agent
+        tag: cluster_agent_nonroot
+        pullPolicy: IfNotPresent
+        imagePullSecrets: []
+      resources:
+        limits:
+          cpu: 600m
+          memory: 1Gi
+      livenessProbe: {}
+      readinessProbe: {}
+    serviceAccount:
+      create: true
+      annotations: {}
+      name: site24x7
+  apm:
+    webhook:
+      monitorAllNamespaces: true
+      includeNamespaces: []
+      excludeNamespaces:
+        - kube-system
+        - kube-public
+        - kube-node-lease
+        - eks-connector
+    monitorAllPods: true
+    includeAppLabels: {}
+    excludeAppLabels: {}
+    agentsImagePullSecrets: []
